@@ -9,3 +9,7 @@
 
 -- test for retrieving dependent enum ddl
 \i test/sql/get_dependent_ddl/get_dependent_ddl_enum.sql
+
+
+-- Test check constraints of tables without primary key
+\i test/sql/get_dependent_ddl/get_dependent_ddl_check_constraint.sql
