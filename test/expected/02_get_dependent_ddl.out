@@ -32,12 +32,12 @@ SELECT dbms_metadata.get_dependent_ddl('CONSTRAINT','table_all_child','gdmmm');
 (1 row)
 
 SELECT dbms_metadata.get_dependent_ddl('CONSTRAINT','Sample unlogged table','gdmmm');
-                                           get_dependent_ddl                                            
---------------------------------------------------------------------------------------------------------
- ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Sample unlogged table_pkey" PRIMARY KEY (id)+
- ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")                  +
-                                                                                                       +
- ALTER TABLE gdmmm."Sample unlogged table" ADD CHECK (("Birth_Date" > '01-01-1900'::date))             +
+                                              get_dependent_ddl                                               
+--------------------------------------------------------------------------------------------------------------
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Sample unlogged table_pkey" PRIMARY KEY (id)      +
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")                        +
+                                                                                                             +
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "check" CHECK (("Birth_Date" > '01-01-1900'::date))+
  
 (1 row)
 
@@ -82,12 +82,12 @@ SELECT dbms_metadata.get_dependent_ddl('CONSTRAINT','table_all_child');
 (1 row)
 
 SELECT dbms_metadata.get_dependent_ddl('CONSTRAINT','Sample unlogged table');
-                                           get_dependent_ddl                                            
---------------------------------------------------------------------------------------------------------
- ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Sample unlogged table_pkey" PRIMARY KEY (id)+
- ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")                  +
-                                                                                                       +
- ALTER TABLE gdmmm."Sample unlogged table" ADD CHECK (("Birth_Date" > '01-01-1900'::date))             +
+                                              get_dependent_ddl                                               
+--------------------------------------------------------------------------------------------------------------
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Sample unlogged table_pkey" PRIMARY KEY (id)      +
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")                        +
+                                                                                                             +
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "check" CHECK (("Birth_Date" > '01-01-1900'::date))+
  
 (1 row)
 
@@ -159,3 +159,107 @@ SELECT dbms_metadata.get_dependent_ddl('ENUM','table_all');
  
 (1 row)
 
+-- Test check constraints of tables without primary key
+\i test/sql/get_dependent_ddl/get_dependent_ddl_check_constraint.sql
+-- Tables without a primary key or unique constraint. The table DDL is executed
+-- in another schema to check that the constraints are kept with their names.
+CREATE SCHEMA gdcon;
+CREATE SCHEMA gdcopy;
+CREATE TABLE gdcon.parent (id integer PRIMARY KEY);
+CREATE TABLE gdcon.check_only (a integer, b integer, CONSTRAINT "Positive a" CHECK (a > 0), CONSTRAINT a_below_b CHECK (a < b));
+CREATE TABLE gdcon.fkey_only (id integer CONSTRAINT fkey_only_fk REFERENCES gdcon.parent (id));
+CREATE TABLE gdcon.check_and_fkey (id integer CONSTRAINT both_fk REFERENCES gdcon.parent (id) CONSTRAINT both_check CHECK (id > 0));
+CREATE TABLE gdcon.no_constraint (a integer);
+SELECT dbms_metadata.get_dependent_ddl('CONSTRAINT','check_only','gdcon');
+                            get_dependent_ddl                             
+--------------------------------------------------------------------------
+ ALTER TABLE gdcon.check_only ADD CONSTRAINT "Positive a" CHECK ((a > 0))+
+ ALTER TABLE gdcon.check_only ADD CONSTRAINT a_below_b CHECK ((a < b))   +
+ 
+(1 row)
+
+SELECT dbms_metadata.get_ddl('TABLE','check_only','gdcon');
+                                 get_ddl                                  
+--------------------------------------------------------------------------
+ -- Table definition                                                     +
+ CREATE TABLE gdcon.check_only (a integer ,b integer )                   +
+                                                                         +
+ -- Constraints                                                          +
+ ALTER TABLE gdcon.check_only ADD CONSTRAINT "Positive a" CHECK ((a > 0))+
+ ALTER TABLE gdcon.check_only ADD CONSTRAINT a_below_b CHECK ((a < b))   +
+ 
+(1 row)
+
+SELECT dbms_metadata.get_ddl('TABLE','fkey_only','gdcon');
+                                               get_ddl                                                
+------------------------------------------------------------------------------------------------------
+ -- Table definition                                                                                 +
+ CREATE TABLE gdcon.fkey_only (id integer )                                                          +
+                                                                                                     +
+ -- Referential constraints                                                                          +
+ ALTER TABLE gdcon.fkey_only ADD CONSTRAINT fkey_only_fk FOREIGN KEY (id) REFERENCES gdcon.parent(id)+
+ 
+(1 row)
+
+SELECT dbms_metadata.get_ddl('TABLE','no_constraint','gdcon');
+                    get_ddl                    
+-----------------------------------------------
+ -- Table definition                          +
+ CREATE TABLE gdcon.no_constraint (a integer )
+(1 row)
+
+\set VERBOSITY terse
+SELECT dbms_metadata.get_dependent_ddl('CONSTRAINT','fkey_only','gdcon');
+psql:test/sql/get_dependent_ddl/get_dependent_ddl_check_constraint.sql:20: ERROR:  specified object of type CONSTRAINT not found
+\set VERBOSITY default
+CALL dbms_metadata.set_transform_param('SQLTERMINATOR', true);
+SELECT replace(dbms_metadata.get_ddl('TABLE', relname, 'gdcon'), 'gdcon.', 'gdcopy.')
+  FROM pg_class
+ WHERE relnamespace = 'gdcon'::regnamespace AND relkind = 'r'
+ ORDER BY relname <> 'parent', relname
+\gexec
+-- Table definition
+CREATE TABLE gdcopy.parent (id integer  NOT NULL);
+
+-- Constraints
+ALTER TABLE gdcopy.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
+
+
+-- Table definition
+CREATE TABLE gdcopy.check_and_fkey (id integer );
+
+-- Constraints
+ALTER TABLE gdcopy.check_and_fkey ADD CONSTRAINT both_check CHECK ((id > 0));
+
+
+-- Referential constraints
+ALTER TABLE gdcopy.check_and_fkey ADD CONSTRAINT both_fk FOREIGN KEY (id) REFERENCES gdcopy.parent(id);
+
+-- Table definition
+CREATE TABLE gdcopy.check_only (a integer ,b integer );
+
+-- Constraints
+ALTER TABLE gdcopy.check_only ADD CONSTRAINT "Positive a" CHECK ((a > 0));
+ALTER TABLE gdcopy.check_only ADD CONSTRAINT a_below_b CHECK ((a < b));
+
+-- Table definition
+CREATE TABLE gdcopy.fkey_only (id integer );
+
+-- Referential constraints
+ALTER TABLE gdcopy.fkey_only ADD CONSTRAINT fkey_only_fk FOREIGN KEY (id) REFERENCES gdcopy.parent(id);
+
+-- Table definition
+CREATE TABLE gdcopy.no_constraint (a integer );
+CALL dbms_metadata.set_transform_param('SQLTERMINATOR', false);
+-- constraints that are different in the copy
+SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'gdcon'::regnamespace AND contype <> 'n'
+EXCEPT
+SELECT replace(conrelid::regclass::text, 'gdcopy.', 'gdcon.'), conname, replace(pg_get_constraintdef(oid), 'gdcopy.', 'gdcon.') FROM pg_constraint WHERE connamespace = 'gdcopy'::regnamespace;
+ conrelid | conname | pg_get_constraintdef 
+----------+---------+----------------------
+(0 rows)
+
+SET client_min_messages TO warning;
+DROP SCHEMA gdcon CASCADE;
+DROP SCHEMA gdcopy CASCADE;
+RESET client_min_messages;

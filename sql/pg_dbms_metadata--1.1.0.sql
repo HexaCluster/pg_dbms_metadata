@@ -398,7 +398,13 @@ BEGIN
             l_constraints := dbms_metadata.get_constraints_ddl_of_table(l_schema_name, l_table_name);
             l_return := concat(l_return, (chr(10) || chr(10) || '-- Constraints' || chr(10) || l_constraints));
         END IF;
+    EXCEPTION
+        WHEN OTHERS THEN
+            NULL;
+    END;
 
+    -- In its own block: a table can have referential constraints only
+    BEGIN
         IF l_ref_constraints_guc THEN
             l_ref_constraints := dbms_metadata.get_ref_constraints_ddl_of_table(l_schema_name, l_table_name);
             l_return := concat(l_return, (chr(10) || chr(10) || '-- Referential constraints' || chr(10) || l_ref_constraints));
@@ -1125,19 +1131,21 @@ BEGIN
 
     -- Get check constraints
     FOR l_constraint_rec IN (
-        SELECT pg_get_constraintdef(c.oid) AS constraint_def
+        SELECT c.conname, pg_get_constraintdef(c.oid) AS constraint_def
         FROM pg_constraint c
         JOIN pg_class t ON c.conrelid = t.oid
         WHERE t.oid = l_oid
             AND t.relkind in ('r', 'p')
             AND c.contype = 'c'
+        ORDER BY c.conname
     ) LOOP
-        l_check_con_ddls := l_check_con_ddls || E'ALTER TABLE ' || quote_ident(l_schema_name) || '.' || quote_ident(l_table_name) || ' ADD ' || l_constraint_rec.constraint_def || CASE l_sqlterminator_guc WHEN TRUE THEN ';' ELSE '' END || E'\n';
+        l_check_con_ddls := l_check_con_ddls || E'ALTER TABLE ' || quote_ident(l_schema_name) || '.' || quote_ident(l_table_name) || ' ADD CONSTRAINT ' || quote_ident(l_constraint_rec.conname) || ' ' || l_constraint_rec.constraint_def || CASE l_sqlterminator_guc WHEN TRUE THEN ';' ELSE '' END || E'\n';
     END LOOP;
 
-    l_return := l_constraints || chr(10) || l_check_con_ddls;
+    -- l_constraints is NULL when the table has only check constraints
+    l_return := concat(l_constraints || chr(10), l_check_con_ddls);
 
-    IF l_return IS NULL THEN
+    IF l_return = '' THEN
         RAISE EXCEPTION 'specified object of type CONSTRAINT not found';
     END IF;
 

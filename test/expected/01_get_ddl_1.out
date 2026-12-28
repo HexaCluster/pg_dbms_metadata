@@ -64,7 +64,7 @@ SELECT dbms_metadata.get_ddl('TABLE','Sample unlogged table','gdmmm');
  ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Sample unlogged table_pkey" PRIMARY KEY (id)                                                                                                                  +
  ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")                                                                                                                                    +
                                                                                                                                                                                                                          +
- ALTER TABLE gdmmm."Sample unlogged table" ADD CHECK (("Birth_Date" > '01-01-1900'::date))                                                                                                                               +
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "check" CHECK (("Birth_Date" > '01-01-1900'::date))                                                                                                            +
  
 (1 row)
 
@@ -134,7 +134,7 @@ SELECT dbms_metadata.get_ddl('TABLE','Sample unlogged table');
  ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Sample unlogged table_pkey" PRIMARY KEY (id)                                                                                                            +
  ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")                                                                                                                              +
                                                                                                                                                                                                                    +
- ALTER TABLE gdmmm."Sample unlogged table" ADD CHECK (("Birth_Date" > '01-01-1900'::date))                                                                                                                         +
+ ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "check" CHECK (("Birth_Date" > '01-01-1900'::date))                                                                                                      +
  
 (1 row)
 
