@@ -17,6 +17,7 @@ endif
 
 TESTS        = 00_init  01_get_ddl 02_get_dependent_ddl \
 	       03_get_granted_ddl 04_set_transform_param \
+	       04_transform_param_reset \
 		   05_clean_up
 
 REGRESS      = $(patsubst test/sql/%.sql,%,$(TESTS))
