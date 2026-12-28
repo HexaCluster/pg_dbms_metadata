@@ -168,33 +168,33 @@ DECLARE
     l_storage_guc text;
 BEGIN
     -- Initialize all transform params to their default values if they have not been set before
-    SELECT current_setting('DBMS_METADATA.SQLTERMINATOR', true) INTO l_sqlterminator_guc;
+    SELECT NULLIF(current_setting('DBMS_METADATA.SQLTERMINATOR', true), '') INTO l_sqlterminator_guc;
     IF l_sqlterminator_guc IS NULL THEN
         PERFORM set_config('DBMS_METADATA.SQLTERMINATOR', 'false', false);
     END IF;
-    SELECT current_setting('DBMS_METADATA.CONSTRAINTS', true) INTO l_constraints_guc;
+    SELECT NULLIF(current_setting('DBMS_METADATA.CONSTRAINTS', true), '') INTO l_constraints_guc;
     IF l_constraints_guc IS NULL THEN
         PERFORM set_config('DBMS_METADATA.CONSTRAINTS', 'true', false);
     END IF;
-    SELECT current_setting('DBMS_METADATA.REF_CONSTRAINTS', true) INTO l_ref_constraints_guc;
+    SELECT NULLIF(current_setting('DBMS_METADATA.REF_CONSTRAINTS', true), '') INTO l_ref_constraints_guc;
     IF l_ref_constraints_guc IS NULL THEN
         PERFORM set_config('DBMS_METADATA.REF_CONSTRAINTS', 'true', false);
     END IF;
-    SELECT current_setting('DBMS_METADATA.PARTITIONING', true) INTO l_partitioning_guc;
+    SELECT NULLIF(current_setting('DBMS_METADATA.PARTITIONING', true), '') INTO l_partitioning_guc;
     IF l_partitioning_guc IS NULL THEN
         PERFORM set_config('DBMS_METADATA.PARTITIONING', 'true', false);
     END IF;
-    SELECT current_setting('DBMS_METADATA.SEGMENT_ATTRIBUTES', true) INTO l_segment_attributes_guc;
+    SELECT NULLIF(current_setting('DBMS_METADATA.SEGMENT_ATTRIBUTES', true), '') INTO l_segment_attributes_guc;
     IF l_segment_attributes_guc IS NULL THEN
         PERFORM set_config('DBMS_METADATA.SEGMENT_ATTRIBUTES', 'true', false);
     END IF;
-    SELECT current_setting('DBMS_METADATA.STORAGE', true) INTO l_storage_guc;
+    SELECT NULLIF(current_setting('DBMS_METADATA.STORAGE', true), '') INTO l_storage_guc;
     IF l_storage_guc IS NULL THEN
         PERFORM set_config('DBMS_METADATA.STORAGE', 'true', false);
     END IF;
 END;
 $$
-LANGUAGE plpgsql IMMUTABLE;
+LANGUAGE plpgsql;
 
 ----
 -- DBMS_METADATA.SET_DEFAULT_TRANSFORM_PARAMS
@@ -216,7 +216,7 @@ BEGIN
     PERFORM set_config('DBMS_METADATA.STORAGE', 'true', false);
 END;
 $$
-LANGUAGE plpgsql IMMUTABLE;
+LANGUAGE plpgsql;
 
 COMMENT ON FUNCTION dbms_metadata.set_default_transform_params() IS 'Used to set default values to all transform params.';
 

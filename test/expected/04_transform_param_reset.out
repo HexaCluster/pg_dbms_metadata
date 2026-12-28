@@ -1,0 +1,120 @@
+-- The transform params must be usable after their initialization has been
+-- rolled back. Each case needs a new session.
+\set VERBOSITY terse
+-- first call fails
+\connect -
+SELECT dbms_metadata.get_ddl('TABLE','no_such_table','gdmmm');
+ERROR:  TABLE no_such_table does not exist in schema gdmmm
+SELECT dbms_metadata.get_ddl('SEQUENCE','attach Line','gdmmm');
+                                                         get_ddl                                                          
+--------------------------------------------------------------------------------------------------------------------------
+ CREATE SEQUENCE gdmmm."attach Line" START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 CACHE 1 NO CYCLE
+(1 row)
+
+SELECT dbms_metadata.get_ddl('TABLE','table_all_child','gdmmm');
+                                                    get_ddl                                                    
+---------------------------------------------------------------------------------------------------------------
+ -- Table definition                                                                                          +
+ CREATE TABLE gdmmm.table_all_child (id integer )                                                             +
+                                                                                                              +
+ -- Constraints                                                                                               +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT child_uniq UNIQUE (id)                                      +
+                                                                                                              +
+                                                                                                              +
+                                                                                                              +
+ -- Referential constraints                                                                                   +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT "Fk_customer" FOREIGN KEY (id) REFERENCES gdmmm.table_all(a)+
+ 
+(1 row)
+
+-- first call fails, same function called again
+\connect -
+SELECT dbms_metadata.get_ddl('TABLE','no_such_table','gdmmm');
+ERROR:  TABLE no_such_table does not exist in schema gdmmm
+SELECT dbms_metadata.get_ddl('TABLE','table_all_child','gdmmm');
+                                                    get_ddl                                                    
+---------------------------------------------------------------------------------------------------------------
+ -- Table definition                                                                                          +
+ CREATE TABLE gdmmm.table_all_child (id integer )                                                             +
+                                                                                                              +
+ -- Constraints                                                                                               +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT child_uniq UNIQUE (id)                                      +
+                                                                                                              +
+                                                                                                              +
+                                                                                                              +
+ -- Referential constraints                                                                                   +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT "Fk_customer" FOREIGN KEY (id) REFERENCES gdmmm.table_all(a)+
+ 
+(1 row)
+
+-- first call is rolled back
+\connect -
+BEGIN;
+SELECT dbms_metadata.get_ddl('TABLE','table_all_child','gdmmm');
+                                                    get_ddl                                                    
+---------------------------------------------------------------------------------------------------------------
+ -- Table definition                                                                                          +
+ CREATE TABLE gdmmm.table_all_child (id integer )                                                             +
+                                                                                                              +
+ -- Constraints                                                                                               +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT child_uniq UNIQUE (id)                                      +
+                                                                                                              +
+                                                                                                              +
+                                                                                                              +
+ -- Referential constraints                                                                                   +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT "Fk_customer" FOREIGN KEY (id) REFERENCES gdmmm.table_all(a)+
+ 
+(1 row)
+
+ROLLBACK;
+SELECT dbms_metadata.get_ddl('TABLE','table_all_child','gdmmm');
+                                                    get_ddl                                                    
+---------------------------------------------------------------------------------------------------------------
+ -- Table definition                                                                                          +
+ CREATE TABLE gdmmm.table_all_child (id integer )                                                             +
+                                                                                                              +
+ -- Constraints                                                                                               +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT child_uniq UNIQUE (id)                                      +
+                                                                                                              +
+                                                                                                              +
+                                                                                                              +
+ -- Referential constraints                                                                                   +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT "Fk_customer" FOREIGN KEY (id) REFERENCES gdmmm.table_all(a)+
+ 
+(1 row)
+
+-- params are reset
+RESET ALL;
+SELECT dbms_metadata.get_ddl('TABLE','table_all_child','gdmmm');
+                                                    get_ddl                                                    
+---------------------------------------------------------------------------------------------------------------
+ -- Table definition                                                                                          +
+ CREATE TABLE gdmmm.table_all_child (id integer )                                                             +
+                                                                                                              +
+ -- Constraints                                                                                               +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT child_uniq UNIQUE (id)                                      +
+                                                                                                              +
+                                                                                                              +
+                                                                                                              +
+ -- Referential constraints                                                                                   +
+ ALTER TABLE gdmmm.table_all_child ADD CONSTRAINT "Fk_customer" FOREIGN KEY (id) REFERENCES gdmmm.table_all(a)+
+ 
+(1 row)
+
+-- the defaults can be restored more than once
+CALL dbms_metadata.set_transform_param('SQLTERMINATOR',true);
+CALL dbms_metadata.set_transform_param('DEFAULT');
+SELECT current_setting('DBMS_METADATA.SQLTERMINATOR');
+ current_setting 
+-----------------
+ false
+(1 row)
+
+CALL dbms_metadata.set_transform_param('SQLTERMINATOR',true);
+CALL dbms_metadata.set_transform_param('DEFAULT');
+SELECT current_setting('DBMS_METADATA.SQLTERMINATOR');
+ current_setting 
+-----------------
+ false
+(1 row)
+
