@@ -186,6 +186,26 @@ SELECT dbms_metadata.get_ddl('SEQUENCE','attach Line');
  CREATE SEQUENCE gdmmm."attach Line" START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 CACHE 1 NO CYCLE
 (1 row)
 
+-- tests for a schema name that needs quotes
+CREATE SCHEMA "Quoted Schema";
+CREATE SEQUENCE "Quoted Schema"."Seq 1" START WITH 5;
+SELECT dbms_metadata.get_ddl('SEQUENCE','Seq 1','Quoted Schema');
+                                                           get_ddl                                                            
+------------------------------------------------------------------------------------------------------------------------------
+ CREATE SEQUENCE "Quoted Schema"."Seq 1" START WITH 5 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 CACHE 1 NO CYCLE
+(1 row)
+
+SET search_path TO "Quoted Schema";
+SELECT dbms_metadata.get_ddl('SEQUENCE','Seq 1');
+                                                           get_ddl                                                            
+------------------------------------------------------------------------------------------------------------------------------
+ CREATE SEQUENCE "Quoted Schema"."Seq 1" START WITH 5 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 CACHE 1 NO CYCLE
+(1 row)
+
+SET search_path TO public, gdmmm;
+SET client_min_messages TO warning;
+DROP SCHEMA "Quoted Schema" CASCADE;
+RESET client_min_messages;
 -- Test routines DDL export
 \i test/sql/get_ddl/get_ddl_routine.sql
 SELECT dbms_metadata.get_ddl('FUNCTION','Merge objects','gdmmm');
@@ -318,6 +338,27 @@ SELECT dbms_metadata.get_ddl('CONSTRAINT','Unique age');
  ALTER TABLE gdmmm."Sample unlogged table" ADD CONSTRAINT "Unique age" UNIQUE ("Age")
 (1 row)
 
+-- tests for a schema name that needs quotes
+CREATE SCHEMA "Quoted Schema";
+CREATE TABLE "Quoted Schema".t (a integer);
+CREATE INDEX "Idx 1" ON "Quoted Schema".t (a);
+SELECT dbms_metadata.get_ddl('INDEX','Idx 1','Quoted Schema');
+                          get_ddl                          
+-----------------------------------------------------------
+ CREATE INDEX "Idx 1" ON "Quoted Schema".t USING btree (a)
+(1 row)
+
+SET search_path TO "Quoted Schema";
+SELECT dbms_metadata.get_ddl('INDEX','Idx 1');
+                          get_ddl                          
+-----------------------------------------------------------
+ CREATE INDEX "Idx 1" ON "Quoted Schema".t USING btree (a)
+(1 row)
+
+SET search_path TO public, gdmmm;
+SET client_min_messages TO warning;
+DROP SCHEMA "Quoted Schema" CASCADE;
+RESET client_min_messages;
 -- Test type DDL export
 \i test/sql/get_ddl/get_ddl_type.sql
 SELECT dbms_metadata.get_ddl('TYPE','Address','gdmmm');

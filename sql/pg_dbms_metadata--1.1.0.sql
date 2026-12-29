@@ -506,7 +506,9 @@ BEGIN
     FROM
         pg_sequences s
     JOIN
-        pg_class c ON s.schemaname::regnamespace = c.relnamespace AND s.sequencename = c.relname
+        pg_namespace n ON n.nspname = s.schemaname
+    JOIN
+        pg_class c ON c.relnamespace = n.oid AND c.relname = s.sequencename
     WHERE
         c.oid = l_oid
         AND c.relkind = 'S';
@@ -644,10 +646,8 @@ BEGIN
 
     SELECT dbms_metadata.get_object_oid('INDEX', schema_name, index_name) INTO STRICT l_oid;
 
-    SELECT i.indexdef INTO STRICT index_def
-    FROM pg_indexes i
-    JOIN pg_class c
-        ON i.schemaname::regnamespace = c.relnamespace AND i.indexname = c.relname
+    SELECT pg_catalog.pg_get_indexdef(c.oid) INTO STRICT index_def
+    FROM pg_class c
     WHERE
         c.oid = l_oid
         AND c.relkind = 'i';
