@@ -24,3 +24,6 @@
 
 -- Test overloaded routines DDL export
 \i test/sql/get_ddl/get_ddl_routine_overload.sql
+
+-- Test partition keys DDL export
+\i test/sql/get_ddl/get_ddl_partition_key.sql
