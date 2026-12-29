@@ -241,8 +241,7 @@ DECLARE
     l_col_rec text;
     l_col_comments text;
     l_return text;
-    l_partitioning_type text;
-    l_partitioned_columns text;
+    l_partition_key text;
     l_storage_options text;
     l_relpersistence text;
     l_constraints text;
@@ -322,29 +321,13 @@ BEGIN
     l_return := concat(l_return, '-- Table definition' || chr(10) || 'CREATE '|| CASE l_relpersistence WHEN 'u' THEN 'UNLOGGED ' ELSE '' END ||'TABLE ' || quote_ident(l_schema_name) || '.' || quote_ident(l_table_name) || ' (' || l_table_def || ')');
 
     IF l_partitioning_guc THEN
-        -- Get partitioning info of table
-        SELECT
-            CASE
-                WHEN pt.partstrat = 'r' THEN 'RANGE'
-                WHEN pt.partstrat = 'l' THEN 'LIST'
-                WHEN pt.partstrat = 'h' THEN 'HASH'
-                ELSE null
-            END AS partitioning_type,
-            string_agg(quote_ident(a.attname), ', ') AS partitioned_columns
-        INTO l_partitioning_type, l_partitioned_columns
-        FROM
-            pg_class c
-        LEFT JOIN pg_partitioned_table pt ON c.oid = pt.partrelid
-        LEFT JOIN pg_attribute a ON c.oid = a.attrelid
-        WHERE
-            c.oid = l_oid
-            AND a.attnum = ANY(pt.partattrs)
-            AND a.attnum > 0
-        GROUP BY c.relname, pt.partstrat;
+        -- Get the partition key, NULL if the table is not partitioned.
+        -- The first space is removed: RANGE(a, b)
+        l_partition_key := regexp_replace(pg_catalog.pg_get_partkeydef(l_oid), ' ', '');
 
         -- Add partitioning if any
-        IF l_partitioning_type IS NOT NULL THEN
-            l_return := concat(l_return, ' PARTITION BY ' || l_partitioning_type || '(' || l_partitioned_columns || ')');
+        IF l_partition_key IS NOT NULL THEN
+            l_return := concat(l_return, ' PARTITION BY ' || l_partition_key);
         END IF;
     END IF;
 
